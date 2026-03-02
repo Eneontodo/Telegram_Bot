@@ -1,65 +1,56 @@
+import asyncio
 from os import getenv
-from aiogram import Bot, executor, types
-from aiogram.dispatcher.dispatcher import Dispatcher
+from aiogram import Bot, Dispatcher, types, F
+from aiogram.filters import Command
+from aiogram.enums import ParseMode
 from dotenv import load_dotenv
 import inline
 
 load_dotenv()
-bot = Bot(getenv("TOKEN"))
-dp = Dispatcher(bot=bot)
 
+bot = Bot(token=getenv("TOKEN"))
+dp = Dispatcher()
 
-@dp.message_handler(commands=["start"])
+@dp.message(Command("start"))
 async def start(message: types.Message):
-    await message.answer(f"Привет! {message.from_user.first_name}, добро пожаловать в магазин Earldom",
-                         reply_markup=inline.explor)
+    await message.answer(
+        f"Привет! {message.from_user.first_name}, добро пожаловать в магазин Earldom",
+        reply_markup=inline.explor
+    )
 
-
-@dp.callback_query_handler()
+@dp.callback_query()
 async def catalogue(callback: types.CallbackQuery):
-    if callback.data == "Холодильник":
-        await bot.send_message(chat_id=callback.from_user.id,
-                               text=f"вы выбрали:\t{callback.data},\nмодель:\tKit fort КТ–3159–1\nстоимость:\t<s>{getenv('PRICE_HOLOD')}</s>/ 0$\nза "
-                                    f"доставку:{getenv('PRICE_DOST')}", parse_mode=types.ParseMode.HTML)
-    elif callback.data == "Микроволновка":
-        await bot.send_message(chat_id=callback.from_user.id,
-                               text=f"вы выбрали:\t{callback.data},\nмодель:\tHi M020B03 Black\nстоимость:\t<s>{getenv('PRICE_MICRO')}</s>/ 0$\nза "
-                                    f"доставку:{getenv('PRICE_DOST')}", parse_mode=types.ParseMode.HTML)
-    elif callback.data == "Тостер":
-        await bot.send_message(chat_id=callback.from_user.id,
-                               text=f"вы выбрали:\t{callback.data},\nмодель:\tHi HTS–002\nстоимость:\t<s>{getenv('PRICE_TOSTER')}</s>/ 0$\nза "
-                                    f"доставку:{getenv('PRICE_DOST')}", parse_mode=types.ParseMode.HTML)
-    elif callback.data == "Стиральная машина":
-        await bot.send_message(chat_id=callback.from_user.id,
-                               text=f"вы выбрали:\t{callback.data},\nмодель: indent EWSB 5085 CIS\nстоимость:\t<s>{getenv('PRICE_STIR')}</s>/ 0$\nза "
-                                    f"доставку:{getenv('PRICE_DOST')}", parse_mode=types.ParseMode.HTML)
-    elif callback.data == "Морозильная камера":
-        await bot.send_message(chat_id=callback.from_user.id,
-                               text=f"вы выбрали:\t{callback.data},\nмодель:\tIndent DFZ 5175\nстоимость:\t<s>{getenv('PRICE_MOROZ')}</s>/ 0$\nза "
-                                    f"доставку:{getenv('PRICE_DOST')}", parse_mode=types.ParseMode.HTML)
-    elif callback.data == "Телевизор":
-        await bot.send_message(chat_id=callback.from_user.id,
-                               text=f"вы выбрали:\t{callback.data},\nмодель:\tHi IPHIX-32H181MSY\nстоимость:\t<s>{getenv('PRICE_TV')}</s>/ 0$\nза "
-                                    f"доставку:{getenv('PRICE_DOST')}", parse_mode=types.ParseMode.HTML)
-    elif callback.data == "Телефон":
-        await bot.send_message(chat_id=callback.from_user.id,
-                               text=f"вы выбрали:\t{callback.data},\nмодель:\t15 Pro Maximum\nстоимость:\t<s>{getenv('PRICE_PHONE')}</s>/ 0$\nза "
-                                    f"доставку:{getenv('PRICE_DOST')}", parse_mode=types.ParseMode.HTML)
-    elif callback.data == "Духовка":
-        await bot.send_message(chat_id=callback.from_user.id,
-                               text=f"вы выбрали:\t{callback.data},\nмодель:\tGoren BOS6737E13FBG\nстоимость:\t<s>{getenv('PRICE_DUN')}</s>/ 0$\nза "
-                                    f"доставку:{getenv('PRICE_DOST')}", parse_mode=types.ParseMode.HTML)
+    products = {
+        "Холодильник":      ("Kit fort КТ–3159–1",      getenv("PRICE_HOLOD")),
+        "Микроволновка":    ("Hi M020B03 Black",         getenv("PRICE_MICRO")),
+        "Тостер":           ("Hi HTS–002",               getenv("PRICE_TOSTER")),
+        "Стиральная машина":("Indent EWSB 5085 CIS",     getenv("PRICE_STIR")),
+        "Морозильная камера":("Indent DFZ 5175",         getenv("PRICE_MOROZ")),
+        "Телевизор":        ("Hi IPHIX-32H181MSY",       getenv("PRICE_TV")),
+        "Телефон":          ("15 Pro Maximum",           getenv("PRICE_PHONE")),
+        "Духовка":          ("Goren BOS6737E13FBG",      getenv("PRICE_DUN")),
+    }
+    if callback.data in products:
+        model, price = products[callback.data]
+        await callback.message.answer(
+            f"вы выбрали:\t{callback.data},\n"
+            f"модель:\t{model}\n"
+            f"стоимость:\t{price}/ 0$\n"
+            f"за доставку: {getenv('PRICE_DOST')}",
+            parse_mode=ParseMode.HTML
+        )
+    await callback.answer()  # обязательно, чтобы убрать "часики" у кнопки
 
-
-@dp.message_handler(text="Каталог")
+@dp.message(F.text == "Каталог")
 async def assort(message: types.Message):
     await message.answer("*" * 10 + "каталог" + "*" * 10, reply_markup=inline.ass)
 
-
-@dp.message_handler(text="Контакты")
+@dp.message(F.text == "Контакты")
 async def contact(message: types.Message):
-    await  message.answer("Консультант–продавец:\n\t@nostaz09\nРазработчик:\n\t@Pontooned")
+    await message.answer("Консультант–продавец:\n\t@nostaz09\nРазработчик:\n\t@Pontooned")
 
+async def main():
+    await dp.start_polling(bot)
 
 if __name__ == "__main__":
-    executor.start_polling(dp, skip_updates=True)
+    asyncio.run(main())
